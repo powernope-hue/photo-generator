@@ -1,11 +1,11 @@
 {
-  "name": "Gold Bracelet Price",
-  "short_name": "Gold Price",
+  "name": "Dubai Gold Counter",
+  "short_name": "Gold Counter",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#12302b",
-  "theme_color": "#12302b",
+  "background_color": "#0b0d0c",
+  "theme_color": "#0b0d0c",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

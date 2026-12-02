@@ -1,464 +1,598 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12302b">
+<meta name="theme-color" content="#0b0d0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Gold Price">
+<meta name="apple-mobile-web-app-title" content="Gold Counter">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 </head><body>
-<title>Gold Bracelet Price</title>
+<title>Dubai Gold Counter</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: one narrow column, app-like; result card pinned near top so the answer is always visible */
+/* Layout: one-handed counter tool. Sticky tab bar on top, shared setup, tab content, fixed answer bar at the bottom within thumb reach. Single dark/gold theme by design. */
 :root {
-  --bg: #f6f4ef;
-  --surface: #ffffff;
-  --ink: #1d2422;
-  --muted: #5f6a66;
-  --line: #e2ddd2;
-  --gold: #a8740f;
-  --gold-soft: #f3e6c4;
-  --deep: #12302b;
-  --on-deep: #f4ead2;
-  --good: #1f7a4d;
-  --warn: #a86a00;
-  --bad: #b3261e;
+  color-scheme: dark;
+  --bg: #0b0d0c;
+  --surface: #151816;
+  --raised: #1d211f;
+  --line: #2c312e;
+  --ink: #f3efe4;
+  --muted: #a3a89f;
+  --gold: #e9b949;
+  --gold-hi: #ffd56b;
+  --gold-dim: #3b3016;
+  --good: #3fcf8e;
+  --good-dim: #10301f;
+  --warn: #f2a93b;
+  --bad: #ff6b5e;
+  --bad-dim: #3a1513;
   --display: "Outfit", "Segoe UI", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1615; --surface: #16211f; --ink: #ece7dc; --muted: #9aa7a2; --line: #26332f;
-    --gold: #e2b44f; --gold-soft: #3a3016; --deep: #0a2420; --on-deep: #f4ead2;
-    --good: #4cc38a; --warn: #e8a93a; --bad: #ff7a70; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0e1615; --surface: #16211f; --ink: #ece7dc; --muted: #9aa7a2; --line: #26332f;
-  --gold: #e2b44f; --gold-soft: #3a3016; --deep: #0a2420; --on-deep: #f4ead2;
-  --good: #4cc38a; --warn: #e8a93a; --bad: #ff7a70; color-scheme: dark;
-}
 * { box-sizing: border-box; }
 html, body { background: var(--bg); }
-body { color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
-.wrap {
-  max-width: 520px; margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px 40px;
-  display: flex; flex-direction: column; gap: 18px;
-}
-header h1 { font-family: var(--display); font-weight: 700; font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
-header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+body { color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .num { font-variant-numeric: tabular-nums; }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.inner { max-width: 540px; margin: 0 auto; }
 
-/* Result card */
-.result { background: var(--deep); color: var(--on-deep); border-radius: 18px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
-.result .label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
-.result .big { font-family: var(--display); font-size: 2.5rem; font-weight: 700; line-height: 1; color: #f2c55c; }
-.result .sub { font-size: 0.9rem; opacity: 0.85; }
-.result .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-top: 1px solid rgba(244,234,210,0.18); padding-top: 12px; }
-.result .row3 div { min-width: 0; }
-.result .row3 b { display: block; font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
-.result .row3 span { font-size: 0.72rem; opacity: 0.75; }
+/* Top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top .inner { padding-block: 12px 10px; display: flex; flex-direction: column; gap: 10px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.brand h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.01em; }
+.brand h1 span { color: var(--gold); }
+.brand small { color: var(--muted); font-size: 0.75rem; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.tabs button { border: 0; background: transparent; color: var(--muted); font: 600 0.95rem var(--body); padding: 10px 6px; border-radius: 9px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--gold); color: #17120a; }
 
-section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-section.card h2 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; margin: 0; }
-.hint { color: var(--muted); font-size: 0.84rem; margin: 0; }
+main .inner { padding-block: 16px 150px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font-family: var(--display); font-size: 1rem; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card h2 small { font-family: var(--body); font-weight: 500; color: var(--muted); font-size: 0.78rem; }
+.hint { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.lbl { font-size: 0.8rem; color: var(--muted); font-weight: 500; letter-spacing: 0.02em; }
 
-label.f { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
-.inputbox { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; }
-.inputbox:focus-within { border-color: var(--gold); }
-.inputbox input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); font: 600 1.25rem var(--display); padding: 12px 12px; outline: none; font-variant-numeric: tabular-nums; }
-.inputbox .unit { padding: 0 12px; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.two > * { min-width: 0; }
-@media (max-width: 360px) { .two { grid-template-columns: 1fr; } }
+/* Karat */
+.karats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kchip { border: 1.5px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 11px; padding: 8px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; font-family: var(--body); min-width: 0; }
+.kchip b { font-family: var(--display); font-size: 1.1rem; font-weight: 600; }
+.kchip small { font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kchip[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-dim); }
+.kchip[aria-pressed="true"] small { color: var(--gold-hi); }
 
-.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.chip { border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 9px 4px 7px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: var(--body); }
-.chip b { font-family: var(--display); font-size: 1.1rem; font-weight: 600; }
-.chip small { font-size: 0.7rem; color: var(--muted); }
-.chip[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
-.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Inputs */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.box { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; background: var(--raised); min-width: 0; }
+.box:focus-within { border-color: var(--gold); }
+.box input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 600 1.25rem var(--display); padding: 11px 12px; outline: none; font-variant-numeric: tabular-nums; }
+.box input::placeholder { color: #5d625c; font-weight: 500; }
+.box .u { padding-right: 12px; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.box.big input { font-size: 1.6rem; padding: 13px 12px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lnk { border: 1px solid var(--line); background: transparent; color: var(--gold); font: 500 0.8rem var(--body); padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+.lnk:disabled { opacity: 0.5; }
+#liveMsg { font-size: 0.78rem; color: var(--muted); }
 
-.slider { display: flex; flex-direction: column; gap: 6px; }
-.slider .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.slider .top span { font-size: 0.92rem; font-weight: 500; }
-.slider .top output { font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--gold); }
-input[type=range] { width: 100%; accent-color: var(--gold); height: 28px; }
-.presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.presets button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 500 0.82rem var(--body); cursor: pointer; }
-.presets button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+/* Toggles */
+.tog { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; cursor: pointer; }
+.tog span { font-size: 0.95rem; font-weight: 500; }
+.tog span small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+.tog input { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; background: var(--line); position: relative; flex: none; cursor: pointer; transition: background .15s; margin: 0; }
+.tog input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.tog input:checked { background: var(--gold); }
+.tog input:checked::after { transform: translateX(20px); background: #17120a; }
+.banner { border: 1.5px solid var(--warn); color: var(--warn); background: rgba(242,169,59,0.08); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; font-weight: 500; }
 
-.btn { border: 0; background: var(--gold); color: #1a1408; font: 600 0.9rem var(--body); padding: 10px 14px; border-radius: 10px; cursor: pointer; }
-.btn.ghost { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); }
-.inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.switch { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; }
-.switch input { width: 20px; height: 20px; accent-color: var(--gold); }
+/* Categories */
+.cats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cat { text-align: left; border: 1.5px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-family: var(--body); min-width: 0; }
+.cat b { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
+.cat .r { font-family: var(--display); font-size: 0.95rem; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat small { font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+.cat[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-dim); }
 
-table.break { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-table.break td { padding: 7px 0; border-bottom: 1px solid var(--line); }
-table.break td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
-table.break td small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
-table.break td:last-child { white-space: nowrap; padding-left: 10px; vertical-align: top; }
-table.break tr.total td { border-bottom: 0; font-weight: 700; font-family: var(--display); font-size: 1.05rem; padding-top: 10px; }
+/* Making charge */
+.seg { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 0.82rem var(--body); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+input[type=range] { width: 100%; accent-color: var(--gold); height: 32px; margin: 0; }
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.quick button { border: 1px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 10px; padding: 8px 4px; font: 500 0.8rem var(--body); cursor: pointer; }
+.quick button b { display: block; font-family: var(--display); color: var(--gold); font-size: 0.95rem; }
 
-.verdict { border-radius: 12px; padding: 12px 14px; font-weight: 500; font-size: 0.95rem; border: 1.5px solid; }
-.verdict.good { color: var(--good); border-color: var(--good); }
-.verdict.ok { color: var(--warn); border-color: var(--warn); }
-.verdict.bad { color: var(--bad); border-color: var(--bad); }
+/* Zone bar */
+.zone { display: flex; flex-direction: column; gap: 6px; }
+.zbar { position: relative; height: 16px; border-radius: 999px; display: flex; overflow: visible; }
+.zbar i { display: block; height: 100%; }
+.zbar i:nth-child(1) { background: var(--good); border-radius: 999px 0 0 999px; }
+.zbar i:nth-child(2) { background: var(--gold); }
+.zbar i:nth-child(3) { background: var(--bad); border-radius: 0 999px 999px 0; }
+.zmark { position: absolute; top: -6px; width: 4px; height: 28px; margin-left: -2px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 2px var(--bg); transition: left .2s; }
+.zlabels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); gap: 6px; }
+.zticks { position: relative; height: 16px; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.grade { display: inline-flex; align-items: center; gap: 6px; font: 700 0.85rem var(--body); letter-spacing: 0.04em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.grade.good { background: var(--good-dim); color: var(--good); }
+.grade.fair { background: var(--gold-dim); color: var(--gold-hi); }
+.grade.bad { background: var(--bad-dim); color: var(--bad); }
+.grade.none { background: var(--raised); color: var(--muted); }
 
-table.rates { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-table.rates th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 4px 0; }
-table.rates td { padding: 6px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-table.rates th:last-child, table.rates td:last-child { text-align: right; }
-table.rates tr.sel td { color: var(--gold); font-weight: 600; }
-.stamp { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
-details summary { cursor: pointer; font-weight: 600; font-family: var(--display); }
-details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
-#liveMsg { font-size: 0.85rem; color: var(--muted); }
-.live { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.live[data-state="ok"] { border-style: solid; border-color: var(--good); }
-.live[data-state="err"] { border-color: var(--warn); }
-.live-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pill { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--line); color: var(--muted); }
-.live[data-state="ok"] .pill { color: var(--good); border-color: var(--good); }
-.live[data-state="err"] .pill { color: var(--warn); border-color: var(--warn); }
-.live[data-state="loading"] .pill { color: var(--gold); border-color: var(--gold); }
-table.steps { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-table.steps td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
-table.steps td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 10px; }
-table.steps td small { display: block; color: var(--muted); font-weight: 400; }
+/* Receipt */
+.receipt { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.receipt td { padding: 8px 0; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.receipt td small { display: block; color: var(--muted); font-size: 0.76rem; }
+.receipt td:last-child { text-align: right; white-space: nowrap; padding-left: 10px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.receipt tr.tot td { border-bottom: 0; border-top: 1.5px solid var(--gold); font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: var(--gold-hi); padding-top: 10px; }
+.receipt tr.sub td { font-weight: 600; }
+.receipt tr.refund td { color: var(--good); }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--raised); border-radius: 10px; padding: 10px; min-width: 0; }
+.stat b { display: block; font-family: var(--display); font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat span { font-size: 0.72rem; color: var(--muted); }
+.offers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.offer { border-radius: 12px; padding: 12px; border: 1.5px solid; min-width: 0; }
+.offer.open { border-color: var(--good); }
+.offer.walk { border-color: var(--bad); }
+.offer span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.offer.open span { color: var(--good); }
+.offer.walk span { color: var(--bad); }
+.offer b { display: block; font-family: var(--display); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.offer small { color: var(--muted); font-size: 0.75rem; }
+.callout { border-radius: 12px; padding: 12px; font-size: 0.92rem; background: var(--raised); }
+.callout.bad { background: var(--bad-dim); color: #ffd2cd; }
+.callout.good { background: var(--good-dim); color: #c9f5de; }
+
+/* Bottom answer bar */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(11,13,12,0.96); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); backdrop-filter: blur(8px); }
+.dock .inner { padding-block: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dock .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.dock .v { font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--gold-hi); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dock .s { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dock .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+details summary { cursor: pointer; font-family: var(--display); font-weight: 600; }
+details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 0.86rem; }
 a { color: var(--gold); }
-.btn:disabled { opacity: 0.6; }
+@media (max-width: 370px) { .cats, .offers { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
-<div class="wrap">
-  <header>
-    <h1>Gold Bracelet Price</h1>
-    <p>Work out a fair price before you pay. Gold value + craftsmanship + shop profit.</p>
-  </header>
-
-  <div class="result" aria-live="polite">
-    <div>
-      <div class="label">Fair maximum price</div>
-      <div class="big num" id="outMax">AED 0</div>
-      <div class="sub num" id="outSub">—</div>
-    </div>
-    <div class="row3">
-      <div><b class="num" id="outGold">0</b><span>Gold value</span></div>
-      <div><b class="num" id="outStart">0</b><span>Start bargaining at</span></div>
-      <div><b class="num" id="outPerG">0</b><span>All-in per gram</span></div>
+<div class="top gut">
+  <div class="inner">
+    <div class="brand"><h1>Dubai <span>Gold</span> Counter</h1><small>All prices in AED</small></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabTarget" aria-selected="true" data-tab="target">Target price</button>
+      <button type="button" role="tab" id="tabQuote" aria-selected="false" data-tab="quote">Check a quote</button>
     </div>
   </div>
+</div>
 
-  <section class="card">
-    <h2>1. Today's gold rate</h2>
-    <div class="live" id="liveBox" data-state="idle">
-      <div class="live-top">
-        <span class="pill" id="livePill">Not loaded</span>
-        <button class="btn" id="liveBtn" type="button">Get live price</button>
+<main class="gut">
+  <div class="inner">
+
+    <!-- Shared setup -->
+    <section class="card">
+      <h2>Karat and board rate <small id="rateNote">Example rates</small></h2>
+      <div class="karats" id="karats"></div>
+      <div class="field">
+        <label class="lbl" for="rate" id="rateLbl">18K board rate</label>
+        <div class="box"><input id="rate" type="number" inputmode="decimal" step="0.01" min="0"><span class="u">AED / g</span></div>
       </div>
-      <div id="liveMsg">Tap "Get live price" to load the world gold price.</div>
-      <table class="steps num" id="liveSteps" hidden><tbody></tbody></table>
-    </div>
-    <label class="f" for="rate24">24K price per gram used in the calculation
-      <div class="inputbox"><input id="rate24" type="number" inputmode="decimal" step="0.01" min="0" value="500"><span class="unit">AED / g</span></div>
-    </label>
-    <p class="hint">The live price fills this in. If the shop's rate board shows a different 24K rate, you can type it here instead.</p>
-    <p class="hint">Check against official sources:
-      <a href="https://www.dubaicityofgold.com/" target="_blank" rel="noopener">Dubai City of Gold (official Dubai rates)</a> ·
-      <a href="https://www.kitco.com/charts/gold" target="_blank" rel="noopener">Kitco live gold price</a>
-    </p>
-  </section>
+      <div class="links">
+        <button type="button" class="lnk" id="liveBtn">Use live gold price</button>
+        <button type="button" class="lnk" id="resetRates">Reset example rates</button>
+      </div>
+      <div id="liveMsg">Rates are the same in every Dubai shop. Type today's numbers from the shop's rate board.</div>
+      <label class="tog" id="bullionRow" hidden for="bullion"><span>24K investment bar or coin<small>99%+ bullion is VAT-exempt. 24K jewellery is not.</small></span><input type="checkbox" id="bullion"></label>
+    </section>
 
-  <section class="card">
-    <h2>2. The bracelet</h2>
-    <label class="f" for="weight">Weight (ask the shop to weigh it in front of you)
-      <div class="inputbox"><input id="weight" type="number" inputmode="decimal" step="0.01" min="0" value="20"><span class="unit">grams</span></div>
-    </label>
+    <section class="card">
+      <h2>Weight</h2>
+      <div class="field">
+        <label class="lbl" for="weight" id="weightLbl">Net gold weight (without stones)</label>
+        <div class="box"><input id="weight" type="number" inputmode="decimal" step="0.01" min="0"><span class="u">g</span></div>
+      </div>
+      <label class="tog" for="stones"><span>Has stones or gems</span><input type="checkbox" id="stones"></label>
+      <div id="stoneBlock" hidden>
+        <div class="banner">Ensure the shop deducts stone weight from total gram weight.</div>
+        <div class="field" style="margin-top:10px">
+          <label class="lbl" for="stoneW">Stone weight to deduct</label>
+          <div class="box"><input id="stoneW" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"><span class="u">g</span></div>
+        </div>
+        <p class="hint num" id="netNote" style="margin-top:8px"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Jewellery type <small>Fair making charge</small></h2>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <!-- TAB 1: Target price -->
+    <div id="paneTarget" role="tabpanel" aria-labelledby="tabTarget" style="display:flex;flex-direction:column;gap:14px">
+      <section class="card">
+        <h2>Making charge <span class="seg" id="basisSeg"><button type="button" data-b="pct" aria-pressed="true">%</button><button type="button" data-b="g" aria-pressed="false">AED/g</button></span></h2>
+        <input type="range" id="mcSlider" aria-label="Making charge">
+        <div class="row2">
+          <div class="field"><label class="lbl" for="mcPct">% of gold value</label>
+            <div class="box"><input id="mcPct" type="number" inputmode="decimal" step="0.1" min="0"><span class="u">%</span></div></div>
+          <div class="field"><label class="lbl" for="mcG">Per gram</label>
+            <div class="box"><input id="mcG" type="number" inputmode="decimal" step="0.5" min="0"><span class="u">AED/g</span></div></div>
+        </div>
+        <div class="quick" id="quick"></div>
+        <div class="zone">
+          <div class="zticks" id="fTicks"></div>
+          <div class="zbar" id="fBar"><i></i><i></i><i></i><div class="zmark"></div></div>
+          <div class="zlabels"><span>Strong deal</span><span>Fair market</span><span>Overpaying</span></div>
+        </div>
+        <p class="hint" id="basisHint"></p>
+      </section>
+
+      <section class="card">
+        <h2>Receipt <span class="grade none" id="fGrade">—</span></h2>
+        <table class="receipt"><tbody id="fReceipt"></tbody></table>
+      </section>
+    </div>
+
+    <!-- TAB 2: Quote checker -->
+    <div id="paneQuote" role="tabpanel" aria-labelledby="tabQuote" hidden style="flex-direction:column;gap:14px">
+      <section class="card">
+        <h2>Salesperson's quote</h2>
+        <div class="field">
+          <label class="lbl" for="quote">Quoted out-the-door price (with VAT)</label>
+          <div class="box big"><input id="quote" type="number" inputmode="decimal" step="1" min="0" placeholder="e.g. 9500"><span class="u">AED</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="counter">Your counter-offer (optional)</label>
+          <div class="box"><input id="counter" type="number" inputmode="decimal" step="1" min="0" placeholder="e.g. 8200"><span class="u">AED</span></div>
+        </div>
+      </section>
+
+      <section class="card" id="qResult">
+        <h2>Verdict <span class="grade none" id="qGrade">Enter a quote</span></h2>
+        <div class="stats">
+          <div class="stat"><b id="qMcA">—</b><span>Making charge</span></div>
+          <div class="stat"><b id="qMcP">—</b><span>% of gold</span></div>
+          <div class="stat"><b id="qMcG">—</b><span>AED per gram</span></div>
+        </div>
+        <div class="zone">
+          <div class="zticks" id="qTicks"></div>
+          <div class="zbar" id="qBar"><i></i><i></i><i></i><div class="zmark"></div></div>
+          <div class="zlabels"><span>Strong deal</span><span>Fair market</span><span>Overpaying</span></div>
+        </div>
+        <div id="qCallout" class="callout" hidden></div>
+        <div class="offers">
+          <div class="offer open"><span>Open with</span><b class="num" id="qOpen">—</b><small id="qOpenNote"></small></div>
+          <div class="offer walk"><span>Walk away above</span><b class="num" id="qWalk">—</b><small id="qWalkNote"></small></div>
+        </div>
+        <div id="qCounter" class="callout" hidden></div>
+      </section>
+
+      <section class="card">
+        <h2>How the quote breaks down</h2>
+        <table class="receipt"><tbody id="qReceipt"></tbody></table>
+      </section>
+    </div>
+
+    <!-- Shared: tourist + tips -->
+    <section class="card">
+      <label class="tog" for="tourist"><span>Tourist mode<small>Estimate your VAT refund at the airport</small></span><input type="checkbox" id="tourist"></label>
+      <p class="hint" id="touristNote" hidden>Refund is about 85% of the VAT paid, for purchases of AED 250 or more. Ask the shop for a tax-free tag, then validate it at the airport kiosk with your passport and receipt before check-in. A small processing fee is taken from each form.</p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Counter tips for the Gold Souk</summary>
+        <ul>
+          <li>The gold rate is fixed across Dubai. Only the making charge is negotiable, so bargain on that.</li>
+          <li>Check the stamp: 999 = 24K, 916 = 22K, 875 = 21K, 750 = 18K, 585 = 14K.</li>
+          <li>Watch the scale read 0.00 before the piece goes on.</li>
+          <li>Ask for the stone weight to be deducted before the gold is priced.</li>
+          <li>Ask for an itemised receipt: karat, net weight, rate, making charge, VAT.</li>
+          <li>Official daily rates: <a href="https://www.dubaicityofgold.com/" target="_blank" rel="noopener">Dubai City of Gold</a>.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+</main>
+
+<div class="dock gut" aria-live="polite">
+  <div class="inner">
     <div>
-      <div class="hint" style="margin-bottom:8px">Karat (check the stamp inside the bracelet)</div>
-      <div class="chips" id="chips"></div>
+      <div class="k" id="dockK">Out-the-door</div>
+      <div class="v" id="dockV">AED 0</div>
+      <div class="s" id="dockS"></div>
     </div>
-  </section>
-
-  <section class="card">
-    <h2>3. Craftsmanship and profit</h2>
-    <div class="presets" id="presets">
-      <button type="button" data-c="8" data-p="5">Plain / machine-made</button>
-      <button type="button" data-c="15" data-p="7">Standard design</button>
-      <button type="button" data-c="25" data-p="8">Handmade / detailed</button>
+    <div class="right">
+      <span class="grade none" id="dockG">—</span>
+      <span class="s" id="dockR"></span>
     </div>
-    <div class="slider">
-      <div class="top"><span>Craftsmanship (making charge)</span><output id="craftOut">15%</output></div>
-      <input id="craft" type="range" min="0" max="40" step="1" value="15" aria-label="Craftsmanship percent">
-    </div>
-    <div class="slider">
-      <div class="top"><span>Shop profit</span><output id="profitOut">7%</output></div>
-      <input id="profit" type="range" min="0" max="20" step="1" value="7" aria-label="Shop profit percent">
-    </div>
-    <label class="switch" for="vat"><input id="vat" type="checkbox" checked> Add UAE VAT (5%)</label>
-    <p class="hint">Percentages are of the gold value. In Dubai, simple bracelets usually carry low making charges; intricate handmade pieces cost more.</p>
-  </section>
-
-  <section class="card">
-    <h2>Price breakdown</h2>
-    <table class="break"><tbody id="breakdown"></tbody></table>
-  </section>
-
-  <section class="card">
-    <h2>Check the shop's price</h2>
-    <label class="f" for="ask">What is the shop asking?
-      <div class="inputbox"><input id="ask" type="number" inputmode="decimal" step="1" min="0" placeholder="e.g. 11500"><span class="unit">AED</span></div>
-    </label>
-    <div id="verdict" class="hint">Type the shop's price to compare it with your fair maximum.</div>
-  </section>
-
-  <section class="card">
-    <h2>Show in my currency</h2>
-    <div class="two">
-      <label class="f" for="curCode">Currency
-        <div class="inputbox"><input id="curCode" type="text" maxlength="4" placeholder="USD" value="USD" style="text-transform:uppercase"></div>
-      </label>
-      <label class="f" for="curRate">1 AED equals
-        <div class="inputbox"><input id="curRate" type="number" inputmode="decimal" step="0.0001" min="0" value="0.2723"></div>
-      </label>
-    </div>
-    <p class="hint">Leave the rate empty to show AED only. USD is pegged at 1 AED = 0.2723 USD.</p>
-  </section>
-
-  <section class="card">
-    <h2>Rate per gram by karat</h2>
-    <table class="rates"><thead><tr><th>Karat</th><th>Stamp</th><th>Purity</th><th>AED / g</th></tr></thead><tbody id="rates"></tbody></table>
-    <p class="hint">Calculated from the 24K rate. If the shop board shows a different 22K, 21K or 18K rate, it should be close to these.</p>
-  </section>
-
-  <section class="card">
-    <details>
-      <summary>Buying tips for the Dubai Gold Souk</summary>
-      <ul>
-        <li>Check the karat stamp: 375 = 9K, 417 = 10K, 585 = 14K, 750 = 18K, 833 = 20K, 875 = 21K, 916 = 22K, 999 = 24K.</li>
-        <li>Ask for the price as gold rate × weight + making charge. Shops in Dubai price this way, so the making charge is what you bargain on.</li>
-        <li>Watch the scale. Make sure it reads 0.00 before the bracelet goes on.</li>
-        <li>Gems and stones are often weighed with the gold. Ask for the gold weight alone.</li>
-        <li>Get an itemised receipt with karat, weight, rate and making charge.</li>
-        <li>Tourists can often reclaim VAT at the airport. Ask the shop for a tax-free form.</li>
-      </ul>
-    </details>
-  </section>
+  </div>
 </div>
 
 <script>
 (function () {
-  var KARATS = [
-    { k: 10, p: 0.417, s: "417" },
-    { k: 14, p: 0.585, s: "585" },
-    { k: 18, p: 0.750, s: "750" },
-    { k: 20, p: 0.833, s: "833" },
-    { k: 21, p: 0.875, s: "875" },
-    { k: 22, p: 0.916, s: "916" },
-    { k: 24, p: 0.999, s: "999" }
+  var KARATS = [24, 22, 21, 18, 14];
+  var STAMP = { 24: "999", 22: "916", 21: "875", 18: "750", 14: "585" };
+  var EXAMPLE_RATES = { 24: 436, 22: 404, 21: 385, 18: 331, 14: 258 };
+  var CATS = [
+    { id: "plain", name: "Plain / Machine-made", ex: "Cable and curb chains, plain bangles", pct: [3, 8], g: [15, 25] },
+    { id: "standard", name: "Standard / Medium design", ex: "Panther and brick-link bracelets, everyday necklaces, laser-cut rings", pct: [8, 12], g: [25, 40] },
+    { id: "italian", name: "Imported / Italian / Diamond-cut", ex: "Italian 18K Panther links, hollow designer links", pct: [12, 16], g: [40, 55] },
+    { id: "intricate", name: "Intricate / Handcrafted", ex: "Bridal sets, filigree, antique work", pct: [15, 25], g: [50, 85] }
   ];
+  var KEY = "dubai-gold-counter-v1";
   var $ = function (id) { return document.getElementById(id); };
-  var state = { karat: 18 };
-  var KEY = "gold-bracelet-v1";
 
-  function load() {
-    try {
-      var s = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (!s) return;
-      ["rate24", "weight", "craft", "profit", "curCode", "curRate"].forEach(function (id) {
-        if (s[id] !== undefined && s[id] !== null) $(id).value = s[id];
-      });
-      if (typeof s.vat === "boolean") $("vat").checked = s.vat;
-      if (s.karat) state.karat = s.karat;
-      if (s.rateSaved) $("liveMsg").textContent = "Last rate you entered: " + s.rateSaved + ".";
-    } catch (e) {}
-  }
-  function save() {
-    try {
-      var s = { karat: state.karat, vat: $("vat").checked, rateSaved: new Date().toLocaleDateString() };
-      ["rate24", "weight", "craft", "profit", "curCode", "curRate"].forEach(function (id) { s[id] = $(id).value; });
-      localStorage.setItem(KEY, JSON.stringify(s));
-    } catch (e) {}
-  }
+  var S = {
+    tab: "target", karat: 18, rates: Object.assign({}, EXAMPLE_RATES), ratesEdited: false,
+    weight: 20, stones: false, stoneW: 0, cat: "standard", bullion: false, tourist: false,
+    basis: "pct", pct: 10, perG: 33, quote: "", counter: ""
+  };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) Object.assign(S, saved); } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  function num(id) { var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; }
-  function aed(v, dec) {
-    return "AED " + v.toLocaleString("en-US", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
-  }
-  function plain(v) { return Math.round(v).toLocaleString("en-US"); }
-  function other(v) {
-    var r = num("curRate"), c = ($("curCode").value || "").trim().toUpperCase();
-    if (!r || !c) return "";
-    return c + " " + Math.round(v * r).toLocaleString("en-US");
-  }
+  function f(v) { return isFinite(v) ? v : 0; }
+  function n(v) { var x = parseFloat(v); return isFinite(x) && x >= 0 ? x : 0; }
+  function A(v, d) { return "AED " + f(v).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function P(v) { return f(v).toFixed(1) + "%"; }
+  function G(v) { return f(v).toFixed(1) + " AED/g"; }
+  function cat() { return CATS.filter(function (c) { return c.id === S.cat; })[0] || CATS[1]; }
+  function rate() { return n(S.rates[S.karat]); }
+  function net() { return Math.max(0, n(S.weight) - (S.stones ? n(S.stoneW) : 0)); }
+  function vatRate() { return S.karat === 24 && S.bullion ? 0 : 0.05; }
 
-  function renderChips() {
-    var html = KARATS.map(function (x) {
-      return '<button type="button" class="chip" data-k="' + x.k + '" aria-pressed="' + (x.k === state.karat) + '"><b>' + x.k + 'K</b><small>' + x.s + '</small></button>';
+  /* ---------- static renders ---------- */
+  function renderKarats() {
+    $("karats").innerHTML = KARATS.map(function (k) {
+      return '<button type="button" class="kchip" data-k="' + k + '" aria-pressed="' + (k === S.karat) + '"><b>' + k + 'K</b><small>' + Math.round(n(S.rates[k])) + '</small></button>';
     }).join("");
-    $("chips").innerHTML = html;
+  }
+  function renderCats() {
+    $("cats").innerHTML = CATS.map(function (c) {
+      return '<button type="button" class="cat" data-c="' + c.id + '" aria-pressed="' + (c.id === S.cat) + '"><b>' + c.name + '</b><span class="r">' + c.pct[0] + "–" + c.pct[1] + "% · " + c.g[0] + "–" + c.g[1] + '/g</span><small>' + c.ex + "</small></button>";
+    }).join("");
   }
 
+  /* ---------- zone bar ---------- */
+  function zone(barId, ticksId, value, lo, hi, unit) {
+    var max = Math.max(hi * 1.6, value * 1.08, hi + 1);
+    var bar = $(barId), segs = bar.querySelectorAll("i");
+    segs[0].style.width = (lo / max * 100) + "%";
+    segs[1].style.width = ((hi - lo) / max * 100) + "%";
+    segs[2].style.width = ((max - hi) / max * 100) + "%";
+    var m = bar.querySelector(".zmark");
+    m.style.display = value > 0 || value === 0 ? "" : "none";
+    m.style.left = Math.max(0, Math.min(100, value / max * 100)) + "%";
+    $(ticksId).innerHTML = '<span style="left:' + (lo / max * 100) + '%">' + lo + unit + '</span><span style="left:' + (hi / max * 100) + '%">' + hi + unit + "</span>";
+  }
+  function gradeOf(value, lo, hi) {
+    if (value < lo) return { cls: "good", txt: "Strong deal" };
+    if (value <= hi) return { cls: "fair", txt: "Fair market" };
+    return { cls: "bad", txt: "Overpaying" };
+  }
+  function setGrade(el, g) { el.className = "grade " + g.cls; el.textContent = g.txt; }
+  function rows(tbody, list) {
+    tbody.innerHTML = list.map(function (r) {
+      return '<tr class="' + (r[3] || "") + '"><td>' + r[0] + (r[1] ? "<small>" + r[1] + "</small>" : "") + "</td><td>" + r[2] + "</td></tr>";
+    }).join("");
+  }
+
+  /* ---------- main calc ---------- */
   function calc() {
-    var r24 = num("rate24"), w = num("weight");
-    var kar = KARATS.filter(function (x) { return x.k === state.karat; })[0];
-    // Dubai boards quote 24K at 99.9%; scale other karats by purity relative to that.
-    var rateK = r24 * kar.p / 0.999;
-    var gold = rateK * w;
-    var craftPct = +$("craft").value, profitPct = +$("profit").value;
-    var craft = gold * craftPct / 100;
-    var profit = gold * profitPct / 100;
-    var sub = gold + craft + profit;
-    var vat = $("vat").checked ? sub * 0.05 : 0;
-    var max = sub + vat;
-    var start = (gold + craft * 0.5) * ($("vat").checked ? 1.05 : 1);
+    var c = cat(), r = rate(), w = net(), vr = vatRate();
+    var gold = w * r;
+    var lo = S.basis === "pct" ? c.pct[0] : c.g[0], hi = S.basis === "pct" ? c.pct[1] : c.g[1];
+    var unit = S.basis === "pct" ? "%" : "/g";
+    function mcAt(v) { return S.basis === "pct" ? gold * v / 100 : w * v; }
 
-    $("craftOut").textContent = craftPct + "%";
-    $("profitOut").textContent = profitPct + "%";
-    $("outMax").textContent = aed(Math.round(max));
-    var o = other(max);
-    $("outSub").textContent = (o ? "≈ " + o + " · " : "") + w + " g of " + kar.k + "K";
-    $("outGold").textContent = plain(gold);
-    $("outStart").textContent = plain(start);
-    $("outPerG").textContent = w ? plain(max / w) : "0";
+    // shared UI state
+    $("rateLbl").textContent = S.karat + "K board rate (stamp " + STAMP[S.karat] + ")";
+    if (document.activeElement !== $("rate")) $("rate").value = S.rates[S.karat];
+    $("rateNote").textContent = S.ratesEdited ? "Your rates" : "Example rates";
+    $("bullionRow").hidden = S.karat !== 24;
+    $("stoneBlock").hidden = !S.stones;
+    $("weightLbl").textContent = S.stones ? "Total weight on the scale" : "Net gold weight (without stones)";
+    $("netNote").textContent = "Net gold weight used: " + w.toFixed(2) + " g";
+    $("touristNote").hidden = !S.tourist;
 
-    var pctTxt = (kar.p * 100).toFixed(1) + "%";
-    var rows = [
-      ["24K gold rate", "per gram, " + (state.liveUsed ? "from the live price" : "typed in"), aed(r24, 2) + " / g"],
-      [kar.k + "K purity", kar.k + "K is " + pctTxt + " pure gold (stamp " + kar.s + ")", pctTxt],
-      [kar.k + "K rate", aed(r24, 2) + " × " + pctTxt + " ÷ 99.9%", aed(rateK, 2) + " / g"],
-      ["Gold value", w + " g × " + aed(rateK, 2), aed(gold, 2)],
-      ["Craftsmanship", craftPct + "% of gold value", "+ " + aed(craft, 2)],
-      ["Shop profit", profitPct + "% of gold value", "+ " + aed(profit, 2)],
-      ["Subtotal", "gold + craftsmanship + profit", aed(sub, 2)]
-    ];
-    if (vat) rows.push(["VAT", "5% of subtotal", "+ " + aed(vat, 2)]);
-    $("breakdown").innerHTML = rows.map(function (r) {
-      return "<tr><td>" + r[0] + "<small>" + r[1] + "</small></td><td>" + r[2] + "</td></tr>";
-    }).join("") + '<tr class="total"><td>Fair maximum</td><td>' + aed(Math.round(max)) + "</td></tr>";
-
-    $("rates").innerHTML = KARATS.slice().reverse().map(function (x) {
-      return '<tr class="' + (x.k === state.karat ? "sel" : "") + '"><td>' + x.k + 'K</td><td><span class="stamp">' + x.s + "</span></td><td>" + (x.p * 100).toFixed(1) + "%</td><td>" + (r24 * x.p / 0.999).toFixed(2) + "</td></tr>";
+    // ---------- Forward ----------
+    if (S.basis === "pct") S.perG = r ? S.pct / 100 * r : 0; else S.pct = r ? S.perG / r * 100 : 0;
+    var mc = S.basis === "pct" ? gold * S.pct / 100 : w * S.perG;
+    var sub = gold + mc, vat = sub * vr, otd = sub + vat;
+    var sl = $("mcSlider");
+    sl.min = 0; sl.max = S.basis === "pct" ? 30 : 100; sl.step = S.basis === "pct" ? 0.5 : 1;
+    sl.value = S.basis === "pct" ? S.pct : S.perG;
+    if (document.activeElement !== $("mcPct")) $("mcPct").value = +S.pct.toFixed(2);
+    if (document.activeElement !== $("mcG")) $("mcG").value = +S.perG.toFixed(2);
+    document.querySelectorAll("#basisSeg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.b === S.basis)); });
+    $("basisHint").textContent = S.basis === "pct"
+      ? "Graded on % of gold value. Per-gram benchmark for this type: AED " + c.g[0] + "–" + c.g[1] + "/g."
+      : "Graded on AED per gram. Percentage benchmark for this type: " + c.pct[0] + "–" + c.pct[1] + "%.";
+    var mid = (lo + hi) / 2;
+    $("quick").innerHTML = [["Fair low", lo], ["Fair mid", mid], ["Fair high", hi]].map(function (q) {
+      return '<button type="button" data-v="' + q[1] + '"><b>' + (+q[1].toFixed(1)) + unit + "</b>" + q[0] + "</button>";
     }).join("");
+    var fv = S.basis === "pct" ? S.pct : S.perG;
+    zone("fBar", "fTicks", fv, lo, hi, unit);
+    var fg = gradeOf(fv, lo, hi); setGrade($("fGrade"), fg);
 
-    var ask = num("ask"), v = $("verdict");
-    if (!ask || !max) {
-      v.className = "hint";
-      v.textContent = "Type the shop's price to compare it with your fair maximum.";
-    } else if (ask <= start) {
-      v.className = "verdict good";
-      v.textContent = "Great deal. " + aed(Math.round(max - ask)) + " under your fair maximum. Check the weight and karat stamp before paying.";
-    } else if (ask <= max) {
-      v.className = "verdict good";
-      v.textContent = "Fair price. " + aed(Math.round(max - ask)) + " under your maximum. You can still try for " + aed(Math.round(start)) + ".";
-    } else if (ask <= max * 1.08) {
-      v.className = "verdict ok";
-      v.textContent = "A bit high: " + aed(Math.round(ask - max)) + " over your maximum. Ask them to lower the making charge.";
+    var refundOK = S.tourist && vr > 0 && otd >= 250;
+    var refund = refundOK ? vat * 0.85 : 0;
+    var fr = [
+      ["Raw gold value", w.toFixed(2) + " g × " + A(r, 2) + " (" + S.karat + "K)", A(gold, 2)],
+      ["Making charge", P(S.pct) + " of gold · " + G(S.perG), "+ " + A(mc, 2)],
+      ["Pre-VAT subtotal", "", A(sub, 2), "sub"],
+      [vr ? "UAE VAT 5%" : "VAT", vr ? "5% of subtotal" : "Exempt: 24K investment bullion", "+ " + A(vat, 2)],
+      ["Out-the-door total", "", A(otd, 2), "tot"]
+    ];
+    if (S.tourist) {
+      if (refundOK) {
+        fr.push(["Est. tourist refund", "85% of VAT, less a small fee", "− " + A(refund, 2), "refund"]);
+        fr.push(["Net tourist cost", "", A(otd - refund, 2), "sub"]);
+      } else fr.push(["Tourist refund", vr ? "Needs a purchase of AED 250 or more" : "No VAT paid, so nothing to refund", A(0, 2)]);
+    }
+    rows($("fReceipt"), fr);
+
+    // ---------- Reverse ----------
+    var Q = n(S.quote), C = n(S.counter);
+    var mcLo = mcAt(lo), mcHi = mcAt(hi);
+    var open = (gold + mcLo) * (1 + vr), walk = (gold + mcHi) * (1 + vr);
+    $("qOpen").textContent = A(Math.round(open));
+    $("qWalk").textContent = A(Math.round(walk));
+    $("qOpenNote").textContent = "Making charge at " + lo + unit;
+    $("qWalkNote").textContent = "Making charge at " + hi + unit;
+    var qc = $("qCallout"), qk = $("qCounter"), qg = null;
+    if (Q > 0 && gold > 0) {
+      var pre = Q / (1 + vr), imc = pre - gold, ipct = imc / gold * 100, ig = w ? imc / w : 0;
+      var iv = S.basis === "pct" ? ipct : ig;
+      $("qMcA").textContent = A(imc);
+      $("qMcP").textContent = P(ipct);
+      $("qMcG").textContent = ig.toFixed(1);
+      zone("qBar", "qTicks", Math.max(0, iv), lo, hi, unit);
+      qg = imc < 0 ? { cls: "good", txt: "Below gold value" } : gradeOf(iv, lo, hi);
+      setGrade($("qGrade"), qg);
+      qc.hidden = false;
+      if (imc < 0) {
+        qc.className = "callout bad";
+        qc.textContent = "This quote is below the raw gold value. Double-check the karat stamp, the weight and today's rate before paying.";
+      } else if (Q > walk) {
+        qc.className = "callout bad";
+        qc.textContent = "About " + A(Math.round(Q - walk)) + " of extra markup over the fair ceiling (" + A(Math.round((Q - walk) / (1 + vr))) + " before VAT). Counter at " + A(Math.round(open)) + ".";
+      } else if (Q >= open) {
+        qc.className = "callout";
+        qc.textContent = "Inside the fair range. You could still try for " + A(Math.round(open)) + ", " + A(Math.round(Q - open)) + " less.";
+      } else {
+        qc.className = "callout good";
+        qc.textContent = "Below the usual fair range for this type. Check the weight and karat stamp, then buy.";
+      }
+      var qr = [
+        ["Quoted price", "Out-the-door, with VAT", A(Q, 2)],
+        [vr ? "÷ 1.05 to remove VAT" : "No VAT (bullion)", "", A(pre, 2), "sub"],
+        ["− Raw gold value", w.toFixed(2) + " g × " + A(r, 2), "− " + A(gold, 2)],
+        ["= Implied making charge", P(ipct) + " of gold · " + G(ig), A(imc, 2), "tot"],
+        ["Fair making charge", c.name + ": " + lo + "–" + hi + unit, A(mcLo) + " – " + A(mcHi)]
+      ];
+      if (S.tourist && vr && Q >= 250) qr.push(["Est. tourist refund", "85% of VAT", "− " + A((Q - pre) * 0.85, 2), "refund"]);
+      rows($("qReceipt"), qr);
+      if (C > 0) {
+        var cpre = C / (1 + vr), cmc = cpre - gold, cpct = cmc / gold * 100, cg = w ? cmc / w : 0;
+        var cg2 = cmc < 0 ? { txt: "below gold value" } : gradeOf(S.basis === "pct" ? cpct : cg, lo, hi);
+        qk.hidden = false; qk.className = "callout";
+        qk.textContent = "Your counter of " + A(C) + " means a making charge of " + A(cmc) + " (" + P(cpct) + ", " + cg.toFixed(1) + " AED/g): " + cg2.txt.toLowerCase() + ". It is " + A(Math.abs(Q - C)) + (C <= Q ? " below" : " above") + " the quote." +
+          (C < Q ? " Meeting halfway would be " + A(Math.round((Q + C) / 2)) + "." : "");
+      } else qk.hidden = true;
     } else {
-      v.className = "verdict bad";
-      var implied = w ? ((ask / ($("vat").checked ? 1.05 : 1)) / gold - 1) * 100 : 0;
-      v.textContent = "Too high: " + aed(Math.round(ask - max)) + " over your maximum. That is about " + Math.round(implied) + "% on top of the gold value. Counter with " + aed(Math.round(start)) + " or walk away.";
+      ["qMcA", "qMcP", "qMcG"].forEach(function (id) { $(id).textContent = "—"; });
+      zone("qBar", "qTicks", -1, lo, hi, unit);
+      $("qBar").querySelector(".zmark").style.display = "none";
+      $("qGrade").className = "grade none"; $("qGrade").textContent = "Enter a quote";
+      qc.hidden = true; qk.hidden = true;
+      rows($("qReceipt"), [
+        ["Quoted price", "Type the salesperson's price above", "—"],
+        [vr ? "÷ 1.05 to remove VAT" : "No VAT (bullion)", "", "—", "sub"],
+        ["− Raw gold value", w.toFixed(2) + " g × " + A(r, 2), "− " + A(gold, 2)],
+        ["= Implied making charge", "", "—", "tot"]
+      ]);
     }
 
-    document.querySelectorAll("#presets button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(+b.dataset.c === craftPct && +b.dataset.p === profitPct));
-    });
+    // ---------- Dock ----------
+    if (S.tab === "target") {
+      $("dockK").textContent = "Out-the-door";
+      $("dockV").textContent = A(Math.round(otd));
+      $("dockS").textContent = refundOK ? "Net after refund " + A(Math.round(otd - refund)) : w.toFixed(2) + " g · " + S.karat + "K · " + P(S.pct);
+      setGrade($("dockG"), fg);
+      $("dockR").textContent = "Fair up to " + A(Math.round(walk));
+    } else {
+      $("dockK").textContent = "Walk away above";
+      $("dockV").textContent = A(Math.round(walk));
+      $("dockS").textContent = "Open with " + A(Math.round(open));
+      if (qg) setGrade($("dockG"), qg); else { $("dockG").className = "grade none"; $("dockG").textContent = "No quote"; }
+      $("dockR").textContent = Q ? "Quote " + A(Q) : "";
+    }
     save();
   }
 
-  $("chips").addEventListener("click", function (e) {
-    var b = e.target.closest(".chip"); if (!b) return;
-    state.karat = +b.dataset.k;
-    document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+  /* ---------- events ---------- */
+  function setTab(t) {
+    S.tab = t;
+    $("tabTarget").setAttribute("aria-selected", String(t === "target"));
+    $("tabQuote").setAttribute("aria-selected", String(t === "quote"));
+    $("paneTarget").hidden = t !== "target"; $("paneTarget").style.display = t === "target" ? "flex" : "none";
+    $("paneQuote").hidden = t !== "quote"; $("paneQuote").style.display = t === "quote" ? "flex" : "none";
+    calc();
+  }
+  document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setTab(b.dataset.tab); });
+  $("karats").addEventListener("click", function (e) {
+    var b = e.target.closest(".kchip"); if (!b) return;
+    S.karat = +b.dataset.k; renderKarats(); calc();
+  });
+  $("cats").addEventListener("click", function (e) {
+    var b = e.target.closest(".cat"); if (!b) return;
+    S.cat = b.dataset.c; renderCats();
+    var c = cat(); S.pct = (c.pct[0] + c.pct[1]) / 2; S.perG = (c.g[0] + c.g[1]) / 2;
     calc();
   });
-  $("presets").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    $("craft").value = b.dataset.c; $("profit").value = b.dataset.p; calc();
+  $("rate").addEventListener("input", function () { S.rates[S.karat] = n(this.value); S.ratesEdited = true; renderKarats(); calc(); });
+  $("resetRates").addEventListener("click", function () { S.rates = Object.assign({}, EXAMPLE_RATES); S.ratesEdited = false; $("liveMsg").textContent = "Example rates restored. Type today's numbers from the shop's rate board."; renderKarats(); calc(); });
+  $("weight").addEventListener("input", function () { S.weight = n(this.value); calc(); });
+  $("stoneW").addEventListener("input", function () { S.stoneW = n(this.value); calc(); });
+  [["stones", "stones"], ["bullion", "bullion"], ["tourist", "tourist"]].forEach(function (p) {
+    $(p[0]).addEventListener("change", function () { S[p[1]] = this.checked; calc(); });
   });
-  ["rate24", "weight", "craft", "profit", "vat", "ask", "curCode", "curRate"].forEach(function (id) {
-    $(id).addEventListener("input", calc);
-    $(id).addEventListener("change", calc);
-  });
+  $("basisSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { S.basis = b.dataset.b; calc(); } });
+  $("mcSlider").addEventListener("input", function () { if (S.basis === "pct") S.pct = n(this.value); else S.perG = n(this.value); calc(); });
+  $("mcPct").addEventListener("input", function () { S.basis = "pct"; S.pct = n(this.value); calc(); });
+  $("mcG").addEventListener("input", function () { S.basis = "g"; S.perG = n(this.value); calc(); });
+  $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (S.basis === "pct") S.pct = +b.dataset.v; else S.perG = +b.dataset.v; calc(); });
+  $("quote").addEventListener("input", function () { S.quote = this.value; calc(); });
+  $("counter").addEventListener("input", function () { S.counter = this.value; calc(); });
 
-  // Optional live price: spot gold in USD/oz converted to AED/g (AED is pegged at 3.6725 per USD).
-  // Works when the app is hosted on its own; inside a sandboxed preview the request is blocked.
-  var AED_PER_USD = 3.6725;  // fixed peg set by the UAE Central Bank
-  var G_PER_OZ = 31.1035;    // grams in one troy ounce
+  /* ---------- live price (works when the app is hosted on its own site) ---------- */
   var SOURCES = [
-    { name: "gold-api.com", url: "https://api.gold-api.com/price/XAU",
-      read: function (d) { return { usdOz: +d.price, time: d.updatedAt ? new Date(d.updatedAt) : new Date() }; } },
-    { name: "goldprice.org", url: "https://data-asg.goldprice.org/dbXRates/USD",
-      read: function (d) { return { usdOz: +(d.items && d.items[0] && d.items[0].xauPrice), time: d.tsj ? new Date(d.tsj) : new Date() }; } }
+    { name: "gold-api.com", url: "https://api.gold-api.com/price/XAU", read: function (d) { return +d.price; } },
+    { name: "goldprice.org", url: "https://data-asg.goldprice.org/dbXRates/USD", read: function (d) { return +(d.items && d.items[0] && d.items[0].xauPrice); } }
   ];
-  function getJSON(url) {
-    var ctl = "AbortController" in window ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-    return fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
-  }
   function tryLive(i) {
-    if (i >= SOURCES.length) return Promise.reject(new Error("all sources failed"));
-    var s = SOURCES[i];
-    return getJSON(s.url).then(function (d) {
-      var v = s.read(d);
-      if (!(v.usdOz > 500 && v.usdOz < 50000)) throw new Error("bad value");
-      v.source = s.name; return v;
-    }).catch(function () { return tryLive(i + 1); });
+    if (i >= SOURCES.length) return Promise.reject(new Error("no source"));
+    var s = SOURCES[i], ctl = "AbortController" in window ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(s.url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) { var v = s.read(d); if (!(v > 500 && v < 50000)) throw new Error(); return { usdOz: v, source: s.name }; })
+      .catch(function () { return tryLive(i + 1); });
   }
-  function setLive(stateName, pill, msg) {
-    $("liveBox").dataset.state = stateName;
-    $("livePill").textContent = pill;
-    $("liveMsg").textContent = msg;
-  }
-  function loadLive() {
-    $("liveBtn").disabled = true;
-    setLive("loading", "Loading", "Getting the live world gold price…");
+  $("liveBtn").addEventListener("click", function () {
+    var btn = this; btn.disabled = true;
+    $("liveMsg").textContent = "Getting the live world gold price…";
     tryLive(0).then(function (v) {
-      var aedOz = v.usdOz * AED_PER_USD, aedG = aedOz / G_PER_OZ;
-      $("rate24").value = aedG.toFixed(2);
-      state.liveUsed = true;
-      var when = (isNaN(v.time) ? new Date() : v.time).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      setLive("ok", "Live", "World spot price from " + v.source + ", updated " + when + ". Dubai shop boards are usually close to this, sometimes slightly higher.");
-      var tb = $("liveSteps").querySelector("tbody");
-      tb.innerHTML = "";
-      [
-        ["Gold price per ounce", "international spot, in US dollars", "USD " + v.usdOz.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
-        ["Convert to dirhams", "× 3.6725 (fixed USD–AED peg)", aed(aedOz, 2) + " / oz"],
-        ["Price per gram, 24K", "÷ 31.1035 grams per troy ounce", aed(aedG, 2) + " / g"]
-      ].forEach(function (r) {
-        var tr = document.createElement("tr");
-        var a = document.createElement("td"); a.textContent = r[0];
-        var sm = document.createElement("small"); sm.textContent = r[1]; a.appendChild(sm);
-        var b = document.createElement("td"); b.textContent = r[2];
-        tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
-      });
-      $("liveSteps").hidden = false;
-      try { localStorage.setItem(KEY + "-live", JSON.stringify({ aedG: aedG, source: v.source, when: when })); } catch (e) {}
-      calc();
+      var g24 = v.usdOz * 3.6725 / 31.1035; // USD/oz → AED/oz (fixed peg) → AED/g
+      KARATS.forEach(function (k) { S.rates[k] = +(g24 * EXAMPLE_RATES[k] / EXAMPLE_RATES[24]).toFixed(2); });
+      S.ratesEdited = true;
+      $("liveMsg").textContent = "Live from " + v.source + " at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+        ": USD " + v.usdOz.toFixed(2) + "/oz × 3.6725 ÷ 31.1035 = AED " + g24.toFixed(2) + "/g for 24K. Shop boards can differ slightly, so check them.";
+      renderKarats(); calc();
     }).catch(function () {
-      var last = null;
-      try { last = JSON.parse(localStorage.getItem(KEY + "-live") || "null"); } catch (e) {}
-      setLive("err", "Offline", "Couldn't reach the live price. You may have no internet, or this page may be blocking outside connections. " +
-        (last ? "The last live price was " + aed(last.aedG, 2) + " / g (" + last.when + "). " : "") +
-        "Type the 24K rate from the shop board below.");
-    }).then(function () { $("liveBtn").disabled = false; });
-  }
-  $("liveBtn").addEventListener("click", loadLive);
-  $("rate24").addEventListener("input", function () { state.liveUsed = false; }, true);
+      $("liveMsg").textContent = "Couldn't reach the live price. You may be offline, or this page may block outside connections. Type the rates from the shop board.";
+    }).then(function () { btn.disabled = false; });
+  });
 
-  load();
-  renderChips();
-  calc();
-  loadLive();
+  /* ---------- boot ---------- */
+  $("weight").value = S.weight || "";
+  $("stoneW").value = S.stoneW || "";
+  $("stones").checked = !!S.stones; $("bullion").checked = !!S.bullion; $("tourist").checked = !!S.tourist;
+  $("quote").value = S.quote || ""; $("counter").value = S.counter || "";
+  renderKarats(); renderCats(); setTab(S.tab || "target");
 })();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>

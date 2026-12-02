@@ -1,15 +1,11 @@
-# Gold Bracelet Price
+# Dubai Gold Counter
 
-A small phone app that works out a fair price for a gold bracelet. It loads the live world gold price (gold-api.com, with goldprice.org as backup) when it opens and shows every step of the calculation:
+A mobile-first fair-price and negotiation calculator for buying gold jewellery in Dubai.
 
-**gold value** (24K rate × purity × weight) **+ craftsmanship % + shop profit % + 5% UAE VAT**
+Live app: https://powernope-hue.github.io/photo-generator/
 
-It supports 10K, 14K, 18K, 20K, 21K, 22K and 24K, compares the shop's asking price with your fair maximum, and works offline once installed.
+- **Target price:** karat + board rate, net weight, jewellery type, making charge (% and AED/g kept in sync) → receipt with raw gold value, making charge, 5% VAT, out-the-door total and a negotiation zone bar.
+- **Check a quote:** reverse-engineers the salesperson's out-the-door price (÷ 1.05 → − gold value = implied making charge), grades it against the fair range, and suggests an opening counter-offer and a walk-away ceiling.
+- Tourist mode (estimated 85% VAT refund for purchases ≥ AED 250), stone-weight deduction, VAT exemption for 24K bullion, optional live world gold price.
 
-## Install on your phone
-Host this folder on any static host (for example GitHub Pages or Netlify Drop), open the link on your phone, then:
-- **iPhone (Safari):** Share → Add to Home Screen
-- **Android (Chrome):** ⋮ menu → Install app / Add to Home screen
-
-## Edit
-Change `src/app.html`, then run `./build.sh` to regenerate `index.html`.
+Edit `src/app.html`, then run `./build.sh` to regenerate `index.html`. Pushing to the branch redeploys GitHub Pages.
