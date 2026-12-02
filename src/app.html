@@ -94,6 +94,8 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 28px; }
 table.break { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 table.break td { padding: 7px 0; border-bottom: 1px solid var(--line); }
 table.break td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+table.break td small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+table.break td:last-child { white-space: nowrap; padding-left: 10px; vertical-align: top; }
 table.break tr.total td { border-bottom: 0; font-weight: 700; font-family: var(--display); font-size: 1.05rem; padding-top: 10px; }
 
 .verdict { border-radius: 12px; padding: 12px 14px; font-weight: 500; font-size: 0.95rem; border: 1.5px solid; }
@@ -109,7 +111,21 @@ table.rates tr.sel td { color: var(--gold); font-weight: 600; }
 .stamp { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
 details summary { cursor: pointer; font-weight: 600; font-family: var(--display); }
 details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
-#liveMsg { font-size: 0.82rem; color: var(--muted); }
+#liveMsg { font-size: 0.85rem; color: var(--muted); }
+.live { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.live[data-state="ok"] { border-style: solid; border-color: var(--good); }
+.live[data-state="err"] { border-color: var(--warn); }
+.live-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--line); color: var(--muted); }
+.live[data-state="ok"] .pill { color: var(--good); border-color: var(--good); }
+.live[data-state="err"] .pill { color: var(--warn); border-color: var(--warn); }
+.live[data-state="loading"] .pill { color: var(--gold); border-color: var(--gold); }
+table.steps { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.steps td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+table.steps td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 10px; }
+table.steps td small { display: block; color: var(--muted); font-weight: 400; }
+a { color: var(--gold); }
+.btn:disabled { opacity: 0.6; }
 </style>
 
 <div class="wrap">
@@ -133,13 +149,22 @@ details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction
 
   <section class="card">
     <h2>1. Today's gold rate</h2>
-    <label class="f" for="rate24">24K price per gram (shown on the shop's rate board)
+    <div class="live" id="liveBox" data-state="idle">
+      <div class="live-top">
+        <span class="pill" id="livePill">Not loaded</span>
+        <button class="btn" id="liveBtn" type="button">Get live price</button>
+      </div>
+      <div id="liveMsg">Tap "Get live price" to load the world gold price.</div>
+      <table class="steps num" id="liveSteps" hidden><tbody></tbody></table>
+    </div>
+    <label class="f" for="rate24">24K price per gram used in the calculation
       <div class="inputbox"><input id="rate24" type="number" inputmode="decimal" step="0.01" min="0" value="500"><span class="unit">AED / g</span></div>
     </label>
-    <div class="inline">
-      <button class="btn ghost" id="liveBtn" type="button">Get live price</button>
-      <span id="liveMsg">The value above is an example. Type today's rate from the shop board.</span>
-    </div>
+    <p class="hint">The live price fills this in. If the shop's rate board shows a different 24K rate, you can type it here instead.</p>
+    <p class="hint">Check against official sources:
+      <a href="https://www.dubaicityofgold.com/" target="_blank" rel="noopener">Dubai City of Gold (official Dubai rates)</a> ·
+      <a href="https://www.kitco.com/charts/gold" target="_blank" rel="noopener">Kitco live gold price</a>
+    </p>
   </section>
 
   <section class="card">
@@ -295,14 +320,19 @@ details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction
     $("outStart").textContent = plain(start);
     $("outPerG").textContent = w ? plain(max / w) : "0";
 
+    var pctTxt = (kar.p * 100).toFixed(1) + "%";
     var rows = [
-      ["Gold: " + w + " g × " + aed(rateK, 2) + " (" + kar.k + "K)", gold],
-      ["Craftsmanship " + craftPct + "%", craft],
-      ["Shop profit " + profitPct + "%", profit]
+      ["24K gold rate", "per gram, " + (state.liveUsed ? "from the live price" : "typed in"), aed(r24, 2) + " / g"],
+      [kar.k + "K purity", kar.k + "K is " + pctTxt + " pure gold (stamp " + kar.s + ")", pctTxt],
+      [kar.k + "K rate", aed(r24, 2) + " × " + pctTxt + " ÷ 99.9%", aed(rateK, 2) + " / g"],
+      ["Gold value", w + " g × " + aed(rateK, 2), aed(gold, 2)],
+      ["Craftsmanship", craftPct + "% of gold value", "+ " + aed(craft, 2)],
+      ["Shop profit", profitPct + "% of gold value", "+ " + aed(profit, 2)],
+      ["Subtotal", "gold + craftsmanship + profit", aed(sub, 2)]
     ];
-    if (vat) rows.push(["VAT 5%", vat]);
+    if (vat) rows.push(["VAT", "5% of subtotal", "+ " + aed(vat, 2)]);
     $("breakdown").innerHTML = rows.map(function (r) {
-      return "<tr><td>" + r[0] + "</td><td>" + aed(r[1], 2) + "</td></tr>";
+      return "<tr><td>" + r[0] + "<small>" + r[1] + "</small></td><td>" + r[2] + "</td></tr>";
     }).join("") + '<tr class="total"><td>Fair maximum</td><td>' + aed(Math.round(max)) + "</td></tr>";
 
     $("rates").innerHTML = KARATS.slice().reverse().map(function (x) {
@@ -351,25 +381,73 @@ details ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction
 
   // Optional live price: spot gold in USD/oz converted to AED/g (AED is pegged at 3.6725 per USD).
   // Works when the app is hosted on its own; inside a sandboxed preview the request is blocked.
-  $("liveBtn").addEventListener("click", function () {
-    var msg = $("liveMsg");
-    msg.textContent = "Fetching…";
-    fetch("https://api.gold-api.com/price/XAU").then(function (r) {
-      if (!r.ok) throw new Error();
-      return r.json();
-    }).then(function (d) {
-      var usdOz = +d.price; if (!usdOz) throw new Error();
-      var perG = usdOz * 3.6725 / 31.1035;
-      $("rate24").value = perG.toFixed(2);
-      msg.textContent = "World spot price " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Shop boards are usually a little higher.";
+  var AED_PER_USD = 3.6725;  // fixed peg set by the UAE Central Bank
+  var G_PER_OZ = 31.1035;    // grams in one troy ounce
+  var SOURCES = [
+    { name: "gold-api.com", url: "https://api.gold-api.com/price/XAU",
+      read: function (d) { return { usdOz: +d.price, time: d.updatedAt ? new Date(d.updatedAt) : new Date() }; } },
+    { name: "goldprice.org", url: "https://data-asg.goldprice.org/dbXRates/USD",
+      read: function (d) { return { usdOz: +(d.items && d.items[0] && d.items[0].xauPrice), time: d.tsj ? new Date(d.tsj) : new Date() }; } }
+  ];
+  function getJSON(url) {
+    var ctl = "AbortController" in window ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function tryLive(i) {
+    if (i >= SOURCES.length) return Promise.reject(new Error("all sources failed"));
+    var s = SOURCES[i];
+    return getJSON(s.url).then(function (d) {
+      var v = s.read(d);
+      if (!(v.usdOz > 500 && v.usdOz < 50000)) throw new Error("bad value");
+      v.source = s.name; return v;
+    }).catch(function () { return tryLive(i + 1); });
+  }
+  function setLive(stateName, pill, msg) {
+    $("liveBox").dataset.state = stateName;
+    $("livePill").textContent = pill;
+    $("liveMsg").textContent = msg;
+  }
+  function loadLive() {
+    $("liveBtn").disabled = true;
+    setLive("loading", "Loading", "Getting the live world gold price…");
+    tryLive(0).then(function (v) {
+      var aedOz = v.usdOz * AED_PER_USD, aedG = aedOz / G_PER_OZ;
+      $("rate24").value = aedG.toFixed(2);
+      state.liveUsed = true;
+      var when = (isNaN(v.time) ? new Date() : v.time).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      setLive("ok", "Live", "World spot price from " + v.source + ", updated " + when + ". Dubai shop boards are usually close to this, sometimes slightly higher.");
+      var tb = $("liveSteps").querySelector("tbody");
+      tb.innerHTML = "";
+      [
+        ["Gold price per ounce", "international spot, in US dollars", "USD " + v.usdOz.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+        ["Convert to dirhams", "× 3.6725 (fixed USD–AED peg)", aed(aedOz, 2) + " / oz"],
+        ["Price per gram, 24K", "÷ 31.1035 grams per troy ounce", aed(aedG, 2) + " / g"]
+      ].forEach(function (r) {
+        var tr = document.createElement("tr");
+        var a = document.createElement("td"); a.textContent = r[0];
+        var sm = document.createElement("small"); sm.textContent = r[1]; a.appendChild(sm);
+        var b = document.createElement("td"); b.textContent = r[2];
+        tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+      });
+      $("liveSteps").hidden = false;
+      try { localStorage.setItem(KEY + "-live", JSON.stringify({ aedG: aedG, source: v.source, when: when })); } catch (e) {}
       calc();
     }).catch(function () {
-      msg.textContent = "Couldn't get the live price. Type the 24K rate from the shop board instead.";
-    });
-  });
+      var last = null;
+      try { last = JSON.parse(localStorage.getItem(KEY + "-live") || "null"); } catch (e) {}
+      setLive("err", "Offline", "Couldn't reach the live price. You may have no internet, or this page may be blocking outside connections. " +
+        (last ? "The last live price was " + aed(last.aedG, 2) + " / g (" + last.when + "). " : "") +
+        "Type the 24K rate from the shop board below.");
+    }).then(function () { $("liveBtn").disabled = false; });
+  }
+  $("liveBtn").addEventListener("click", loadLive);
+  $("rate24").addEventListener("input", function () { state.liveUsed = false; }, true);
 
   load();
   renderChips();
   calc();
+  loadLive();
 })();
 </script>

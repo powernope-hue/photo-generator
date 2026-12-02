@@ -1,6 +1,6 @@
 # Gold Bracelet Price
 
-A small phone app that works out a fair price for a gold bracelet:
+A small phone app that works out a fair price for a gold bracelet. It loads the live world gold price (gold-api.com, with goldprice.org as backup) when it opens and shows every step of the calculation:
 
 **gold value** (24K rate × purity × weight) **+ craftsmanship % + shop profit % + 5% UAE VAT**
 
